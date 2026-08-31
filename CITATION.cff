@@ -1,0 +1,11 @@
+cff-version: 1.2.0
+message: "If you use this software or its derived scientific artifacts, please cite it as below."
+title: "Humanity Futures Observatory"
+type: software
+version: 3.2.0
+date-released: 2026-08-29
+authors:
+  - family-names: Spiess
+    given-names: Sebastien
+url: "https://sebastienspiess.ch/hfo/"
+license: MIT
