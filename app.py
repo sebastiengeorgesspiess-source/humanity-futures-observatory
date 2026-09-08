@@ -17,6 +17,7 @@ REGISTRY_FILE = BASE_DIR / 'raw_data/evidence_registry.json'
 VALIDATION_FILE = BASE_DIR / 'raw_data/science/crop_historical_validation.json'
 WATER_VALIDATION_FILE = BASE_DIR / 'raw_data/science/water_historical_validation.json'
 RELEASE_FILE = BASE_DIR / 'raw_data/release.json'
+SUPPLY_FILE = BASE_DIR / 'raw_data/observed/supply_context.json'
 
 
 @app.get('/')
@@ -69,10 +70,18 @@ def data():
     if WATER_VALIDATION_FILE.exists():
         with WATER_VALIDATION_FILE.open(encoding='utf-8') as handle:
             water_validation = json.load(handle)
-    return jsonify({'status': 'success', 'population': population, 'uncertainty': uncertainty,
+    supply = json.loads(SUPPLY_FILE.read_text(encoding='utf-8')) if SUPPLY_FILE.exists() else None
+    return jsonify({'status': 'success', 'supply': supply, 'population': population, 'uncertainty': uncertainty,
                     'heat': heat, 'observed': observed, 'systems': systems, 'compound': compound,
                     'science': science, 'validation': validation,
                     'water_validation': water_validation, 'evidence_registry': registry})
+
+
+@app.get('/api/supply')
+def supply_context():
+    if not SUPPLY_FILE.exists():
+        abort(503)
+    return send_from_directory(SUPPLY_FILE.parent, SUPPLY_FILE.name, mimetype='application/json', as_attachment=True)
 
 
 @app.get('/api/evidence')
@@ -97,12 +106,20 @@ def export_heat_water_concurrence():
                '2070': '2060-2079', '2100': '2080-2099'}
     if scenario not in {'ssp126', 'ssp370', 'ssp585'} or horizon not in periods:
         abort(400)
+    try:
+        heat_reference = float(request.args.get('heat_reference', '30'))
+        runoff_reference = float(request.args.get('runoff_reference', '-5'))
+    except ValueError:
+        abort(400)
+    if heat_reference not in {15, 30, 60} or runoff_reference not in {-5, -10, -20}:
+        abort(400)
+    water_periods = {'2030': '2021-2040', '2050': '2041-2060', '2070': '2061-2080', '2100': '2081-2100'}
     with HEAT_FILE.open(encoding='utf-8') as handle:
         heat = json.load(handle)['countries']
     with SCIENCE_FILE.open(encoding='utf-8') as handle:
         science = json.load(handle)['countries']
     output = io.StringIO()
-    fields = ['iso3', 'country', 'scenario', 'horizon', 'heat_period',
+    fields = ['iso3', 'country', 'scenario', 'horizon', 'heat_period', 'water_period',
               'heat_days_p10', 'heat_days_median', 'heat_days_p90',
               'dryseason_runoff_pct_p10', 'dryseason_runoff_pct_median',
               'dryseason_runoff_pct_p90', 'heat_reference_days',
@@ -114,20 +131,20 @@ def export_heat_water_concurrence():
         w = science.get(iso3, {}).get('water', {}).get(scenario, {}).get(horizon, {}).get('dryseason')
         if not h or not w:
             continue
-        if h['p10'] >= 30 and w['p90'] <= -5:
-            classification = 'robust'
-        elif h['median'] >= 30 and w['median'] <= -5:
+        if h['p10'] >= heat_reference and w['p90'] <= runoff_reference:
+            classification = 'intervals_beyond_references'
+        elif h['median'] >= heat_reference and w['median'] <= runoff_reference:
             classification = 'median_only'
         else:
             classification = 'no_concurrence'
         writer.writerow({
             'iso3': iso3, 'country': science.get(iso3, {}).get('name', item.get('name', iso3)),
-            'scenario': scenario, 'horizon': horizon, 'heat_period': periods[horizon],
+            'scenario': scenario, 'horizon': horizon, 'heat_period': periods[horizon], 'water_period': water_periods[horizon],
             'heat_days_p10': h['p10'], 'heat_days_median': h['median'], 'heat_days_p90': h['p90'],
             'dryseason_runoff_pct_p10': w['p10'],
             'dryseason_runoff_pct_median': w['median'],
             'dryseason_runoff_pct_p90': w['p90'],
-            'heat_reference_days': 30, 'runoff_reference_pct': -5,
+            'heat_reference_days': heat_reference, 'runoff_reference_pct': runoff_reference,
             'concurrence_class': classification,
         })
     filename = f'hfo_heat_water_{scenario}_{horizon}.csv'
@@ -141,7 +158,7 @@ def country_profile(iso3):
     sources = [('population', POP_FILE), ('population_uncertainty', UNCERTAINTY_FILE),
                ('heat', HEAT_FILE), ('observed', OBSERVED_FILE), ('systems', SYSTEMS_FILE),
                ('compound', COMPOUND_FILE), ('science', SCIENCE_FILE), ('validation', VALIDATION_FILE),
-               ('water_validation', WATER_VALIDATION_FILE)]
+               ('water_validation', WATER_VALIDATION_FILE), ('supply_context', SUPPLY_FILE)]
     found = False
     for key, path in sources:
         if not path.exists():
@@ -151,6 +168,8 @@ def country_profile(iso3):
         country = data.get('countries', {}).get(iso3)
         if country is not None:
             profile[key] = country
+            if key == 'supply_context':
+                profile['supply_metadata'] = {k: data.get(k) for k in ('schema', 'retrieved_at', 'update_policy', 'indicators', 'sources', 'license')}
             found = True
     if not found:
         abort(404)
@@ -221,7 +240,7 @@ def export_evidence():
                       ('human_systems', SYSTEMS_FILE), ('compound_risk_resilience', COMPOUND_FILE),
                       ('isimip3b_ensemble', SCIENCE_FILE), ('historical_validation', VALIDATION_FILE),
                       ('water_historical_validation', WATER_VALIDATION_FILE),
-                      ('evidence_registry', REGISTRY_FILE)]:
+                      ('water_food_supply', SUPPLY_FILE), ('evidence_registry', REGISTRY_FILE)]:
         if not path.exists():
             continue
         with path.open(encoding='utf-8') as handle:
@@ -267,7 +286,7 @@ def health():
                     'systems_dataset': SYSTEMS_FILE.exists(), 'compound_dataset': COMPOUND_FILE.exists(),
                     'science_dataset': SCIENCE_FILE.exists(), 'historical_validation': VALIDATION_FILE.exists(),
                     'water_historical_validation': WATER_VALIDATION_FILE.exists(),
-                    'release_metadata': RELEASE_FILE.exists(),
+                    'release_metadata': RELEASE_FILE.exists(), 'supply_dataset': SUPPLY_FILE.exists(),
                     'evidence_registry': REGISTRY_FILE.exists()})
 
 
