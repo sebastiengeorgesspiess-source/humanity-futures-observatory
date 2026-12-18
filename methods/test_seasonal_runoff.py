@@ -25,5 +25,13 @@ class DrySeasonTests(unittest.TestCase):
             circular_dry_season(np.ones(11))
 
 
+    def test_missing_cells_stay_local(self):
+        series = np.full((12, 3), 8.0)
+        series[1, 0] = np.nan
+        series[9, 1] = np.inf
+        series[[10, 11, 0], 2] = 0.0
+        np.testing.assert_equal(circular_dry_season(series), [np.nan, np.nan, 0.0])
+
+
 if __name__ == '__main__':
     unittest.main()

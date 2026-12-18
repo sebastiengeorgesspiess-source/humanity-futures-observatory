@@ -1,5 +1,25 @@
 # Humanity Futures Observatory 3.3.0
 
+## Can a dry season cross New Year?
+
+Yes. November, December and January form one three-month window. A missing month makes that grid cell unsupported. It must not erase valid neighbouring cells or turn missing runoff into zero.
+
+[Open the related dashboard or methods page](https://sebastienspiess.ch/hfo/)
+
+### Local check · 18 December 2026
+
+From the repository root, use NumPy to check circular windows, missing months, independent cells and valid zero runoff.
+
+~~~sh
+python methods/test_seasonal_runoff.py
+~~~
+
+### Background map
+
+The source copy starts without a background tile layer. To enable one, configure **window.observatoryTiles.dark** with an authorised dark tile URL template before the map script runs. Use the separate **darkNoLabels** property for the unlabelled map. Keep provider credentials on the server and check the required attribution when changing providers.
+
+Earlier release manifests and citations refer to their dated snapshots. The local check covers the source in this branch.
+
 An independent country-level dashboard for population, heat, runoff, crops and supply context. Observations, projections, model sensitivity and uncertainty are explicitly separated.
 
 [Open HFO](https://sebastienspiess.ch/hfo/) · [Release notes](RELEASE-3.3.0.md)
