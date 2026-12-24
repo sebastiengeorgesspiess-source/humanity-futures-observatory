@@ -1,6 +1,6 @@
 # Scientific sources
 
-The machine-readable, indicator-level source record is `raw_data/evidence_registry.json`. Principal sources include:
+The [evidence registry](release-metadata/evidence_registry.json) documents the scientific release. The [interface guide](INTERFACE.md) adds the World Population Prospects 2019 retrospective, Swiss FSO projections and STATPOP, including table selections and reference dates. Principal sources include
 
 - UN DESA Population Division, World Population Prospects 2024: https://population.un.org/wpp/
 - World Bank Climate Change Knowledge Portal, CMIP6: https://climateknowledgeportal.worldbank.org/

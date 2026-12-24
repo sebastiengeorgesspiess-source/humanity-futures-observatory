@@ -1,6 +1,26 @@
-# Humanity Futures Observatory 3.3.0
+# Human Futures 2.0
 
-## Can a dry season cross New Year?
+[Explore the dashboard](https://sebastienspiess.ch/hfo/?lang=en) · [Interface guide and data inputs](INTERFACE.md) · [Scientific release 3.3.0](RELEASE-3.3.0.md)
+
+How does the UN population projection for Switzerland compare with three Swiss Federal Statistical Office scenarios? Choose a year, compare countries and examine heat, runoff and crop outcomes under different emissions pathways. The retrospective distinguishes earlier projections, later UN estimates and recorded Swiss population counts.
+
+The ORBIT interface was updated on 24 December 2026. **2.0** identifies the web interface. **3.3.0** identifies the scientific release, including the dry-season correction. Its archived citation and checksum files remain unchanged.
+
+## Try the interface
+
+Use Python 3.10 or newer in a virtual environment. Tests run offline with synthetic observations. The last command explicitly enables the use of published data and artwork on demand.
+
+~~~sh
+python -m pip install -r requirements.txt
+python -B test_hfo.py
+python -B preview_hfo.py --public-data
+~~~
+
+Open [the local interface](http://127.0.0.1:8844/hfo/). No account or API key is required. The code runs locally. Country selections trigger read requests to the public website. The [guide](INTERFACE.md) explains how to prepare data independently and describes the limits of the comparison. The public source archive excludes imagery, font binaries, generated country profiles and raw inputs.
+
+## Scientific release 3.3.0
+
+### Can a dry season cross New Year?
 
 Yes. November, December and January form one three-month window. A missing month makes that grid cell unsupported. It must not erase valid neighbouring cells or turn missing runoff into zero.
 
@@ -41,7 +61,7 @@ Groundwater flow is not stored water or a depletion forecast. Drinking-water ser
 
 This is the **source repository**, not a self-contained copy of the hosted website. Data directories are excluded from Git. `release-metadata/evidence_registry.json` records source provenance and artifact hashes; `release-metadata/release.json` records version, update policy and correction scope. Large original model inputs are not bundled.
 
-The checked-in `app.py` and `index.html` are the release deployment sources. For a local deployment, set `BASE_DIR` in `app.py` to your application directory, obtain the artifacts referenced by the evidence registry, install `requirements.txt`, and configure a WSGI server and the `/hfo/` route prefix. Shared `/assets/` navigation and styling belong to the host website and are not bundled here. Existing collector scripts may also require their documented deployment paths and dependencies; installing Flask alone is not sufficient for scientific reprocessing.
+The Flask entry point `app.py` serves the new files in `v2/` and the earlier research views in `index.html`. It resolves files relative to its own location. A full installation needs the artifacts in `raw_data/`, a prepared interface bundle, Flask and a WSGI mount at `/hfo/`. Shared `/assets/` navigation and styling belong to the host website and are not bundled here. Existing collector scripts may also require their documented deployment paths and dependencies; installing Flask alone is not sufficient for scientific reprocessing.
 
 `methods/seasonal_runoff.py` provides the circular-window statistic, with a focused unit test. It is **not** the complete spatial aggregation and ensemble-processing pipeline. Original source manifests and processing evidence remain necessary to reproduce country results.
 

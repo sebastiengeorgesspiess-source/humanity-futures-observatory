@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="de-CH"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#07121d"><meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1">
+<link rel="canonical" href="https://sebastienspiess.ch/hfo/">
+<link rel="alternate" hreflang="de" href="https://sebastienspiess.ch/hfo/">
+<link rel="alternate" hreflang="en" href="https://sebastienspiess.ch/hfo/?lang=en">
+<meta name="description" content="Vergleichen Sie Bevölkerung, Hitze, Wasser und Ernte in 237 Ländern und Gebieten bis 2100. Mit Schweizer BFS-Szenarien und einem Rückblick auf frühere Projektionen.">
+<meta property="og:description" content="Vergleichen Sie Bevölkerung, Hitze, Wasser und Ernte in 237 Ländern und Gebieten bis 2100. Mit Schweizer BFS-Szenarien und einem Rückblick auf frühere Projektionen.">
+<meta property="og:site_name" content="Sebastien Spiess Data Observatories">
+<meta property="og:url" content="https://sebastienspiess.ch/hfo/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Human Futures 2.0 · Bevölkerung, Klima, Wasser und Ernte">
+<title>Human Futures 2.0 · Sebastien Spiess</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%2216%22%20fill%3D%22%23081b2d%22%2F%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%237edff3%22%20stroke-width%3D%221.4%22%3E%3Cellipse%20cx%3D%2216%22%20cy%3D%2216%22%20rx%3D%2214%22%20ry%3D%225.2%22%20transform%3D%22rotate(-26%2016%2016)%22%2F%3E%3Cellipse%20cx%3D%2216%22%20cy%3D%2216%22%20rx%3D%2214%22%20ry%3D%225.2%22%20transform%3D%22rotate(42%2016%2016)%22%2F%3E%3Cellipse%20cx%3D%2216%22%20cy%3D%2216%22%20rx%3D%225.2%22%20ry%3D%2214%22%2F%3E%3C%2Fg%3E%3Ccircle%20cx%3D%2216%22%20cy%3D%2216%22%20r%3D%223%22%20fill%3D%22%23acffed%22%2F%3E%3C%2Fsvg%3E"><link rel="preload" as="font" type="font/woff2" crossorigin href="v2/literata.woff2">
+<link rel="stylesheet" href="v2/orbit.css?v=e7a0be550ff2">
+<script defer src="v2/earth.js?v=05d88cc75d6d"></script><script defer src="v2/future.js?v=14743e660ea2"></script></head>
+<body>
+<a class="skip" href="#projection" data-t="Zum Diagramm|Skip to chart"></a>
+<header><div class="shell">
+<a class="brand" href="/" id="home"><img src="v2/brand.webp" alt="" width="43" height="43"><span>Sebastien Spiess<small>Data Observatories</small></span></a>
+<nav aria-label="Navigation"><a href="#projection" data-t="Zeitreise|Timeline"></a><a href="#systems" data-t="Szenarien|Scenarios"></a><a href="#check" data-t="Rückblick|Look back"></a><a href="#sources" data-t="Quellen|Sources"></a></nav>
+<div class="actions"><button id="lang">EN</button><button id="share"><svg viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7 .4L21 9a5 5 0 0 0-7-7l-2 2M14 11a5 5 0 0 0-7-.4L3 15a5 5 0 0 0 7 7l2-2"/></svg><span data-t="Link kopieren|Copy link"></span></button></div>
+</div></header>
+<main>
+<section id="projection" class="hero">
+<div class="shell deck">
+<div class="left">
+<div class="overline"><i></i>ORBIT <span>/</span> Human Futures 2.0</div>
+<h1><button id="pick" aria-haspopup="dialog"><span id="name">Schweiz</span><svg viewBox="0 0 20 20"><path d="M3 7l7 7 7-7"/></svg></button> <span id="stamp">2050</span></h1>
+<div class="compareRow"><button id="add" aria-haspopup="dialog"></button><button id="clear" hidden>×</button><span id="compNum"></span><a href="#swiss" id="peer" hidden></a></div>
+<div class="metric"><div><span id="pop"></span><span id="unit"></span></div><div><b id="popLabel"></b><small id="interval"></small></div></div>
+<div class="chartWrap"><svg id="plot" role="img" viewBox="0 0 700 210" preserveAspectRatio="none"></svg></div>
+<div class="legend" id="legend"></div>
+<div class="player"><button id="play"></button><span>1950</span><input id="year" min="1950" max="2100" type="range" value="2050"><span>2100</span><output for="year" id="yearNum">2050</output></div>
+<div class="jumps" id="jumps"></div>
+</div>
+<div class="atlas" id="atlas">
+<div class="dome"><div class="aura"></div><canvas id="earth" width="800" height="800" aria-hidden="true"></canvas>
+<svg class="ring" viewBox="0 0 600 600" aria-hidden="true">
+<circle cx="300" cy="300" r="254"/><circle stroke-dasharray="1 12.61" stroke-width="5" cx="300" cy="300" r="260"/>
+<g transform="rotate(-23 300 300)"><path d="M 67 365 A 305 103 0 1 1 533 365" opacity=".38"/><path d="M 55 239 A 305 103 0 1 0 545 239" stroke="url(#orbit)"/><circle cx="37" cy="352" r="3" fill="#98f9f3"/></g>
+<defs><linearGradient id="orbit"><stop stop-color="#80fff2"/><stop offset=".35" stop-color="#59abd2" stop-opacity=".06"/><stop offset=".73" stop-color="#8ecfff" stop-opacity=".16"/><stop offset="1" stop-color="#8efbef"/></linearGradient></defs></svg>
+<div id="tag" class="tag"><span></span><b>CHE</b><em></em></div><div id="pointB" hidden></div>
+</div>
+<div class="atlasCaption"><div><strong id="code"></strong><span id="coord"></span></div><button id="spin"></button><button id="centre"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 1v7m0 8v7M1 12h7m8 0h7"/></svg></button></div>
+<span id="hint"></span>
+</div>
+</div></section>
+<div class="shell">
+<section class="panel" id="systems">
+<div class="titleline"><div><div class="cap" data-t="01 &nbsp; / &nbsp; Zusammenspiel|01 &nbsp; / &nbsp; Connections"></div><h2 id="question"></h2></div>
+<div class="field"><label for="ssp" data-t="Emissionspfad|Emissions pathway"></label><select id="ssp"><option value="126">SSP1–2.6</option><option value="370" selected>SSP3–7.0</option><option value="585">SSP5–8.5</option></select></div></div>
+<p class="muted" id="window"></p>
+<div id="cards"></div><div id="detail"></div>
+</section>
+<section class="panel" id="swiss" hidden><div class="cap" data-t="02 &nbsp; / &nbsp; Schweiz im Detail|02 &nbsp; / &nbsp; Switzerland in focus"></div><h2 data-t="Drei Wege bis 2055|Three paths to 2055"></h2>
+<div class="split"><div><p id="bfsIntro"></p><div id="bfsTicks" class="segments"></div><div id="bfsTable"></div></div>
+<div><svg id="swissPlot" viewBox="0 0 500 245" role="img"></svg><p id="basis"></p></div></div></section>
+<section class="panel" id="check"><div class="cap" data-t="03 &nbsp; / &nbsp; Rückblick|03 &nbsp; / &nbsp; Looking back"></div><h2 id="checkTitle"></h2>
+<div id="history"></div></section>
+<section class="panel" id="sources"><div class="cap" data-t="04 &nbsp; / &nbsp; Forschungsdaten|04 &nbsp; / &nbsp; Research data"></div>
+<h2 data-t="Quellen und Grenzen|Sources and limitations"></h2><div id="sourceRows"></div>
+<div class="links"><button id="csv"></button><a id="lab" href="?classic=1"></a><a href="api/evidence" data-t="Quellenregister ↗|Evidence registry ↗"></a></div></section>
+<footer>© Sebastien Spiess <a href="#projection" data-t="Nach oben ↑|Back to top ↑"></a></footer></div>
+</main>
+<dialog id="finder" aria-labelledby="ft"><div class="titleline"><h2 id="ft"></h2><button id="close">×</button></div><input id="search" type="search" autocomplete="off"><div id="list"></div></dialog>
+<div role="status" id="toast"></div><div id="fatal" role="alert" hidden></div>
+<noscript>Human Futures benötigt JavaScript. <a href="api/export/population.csv">CSV herunterladen</a></noscript>
+</body></html>
