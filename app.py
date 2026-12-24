@@ -5,7 +5,7 @@ import io
 import json
 
 app = Flask(__name__)
-BASE_DIR = Path('/var/www/worldmonitor/hfo')
+BASE_DIR = Path(__file__).resolve().parent
 POP_FILE = BASE_DIR / 'raw_data/un_wpp/un_real_population.json'
 UNCERTAINTY_FILE = BASE_DIR / 'raw_data/un_wpp/un_population_uncertainty.json'
 HEAT_FILE = BASE_DIR / 'raw_data/climate/cckp_cmip6_hd35.json'
@@ -20,9 +20,91 @@ RELEASE_FILE = BASE_DIR / 'raw_data/release.json'
 SUPPLY_FILE = BASE_DIR / 'raw_data/observed/supply_context.json'
 
 
+# Human Futures 2.0. Keep existing research views and exports on their old routes.
+import gzip
+import math
+import re
+from functools import lru_cache
+
+UI = BASE_DIR / 'v2'
+UI_FILES = frozenset(('brand.webp', 'night.webp', 'orbit.css', 'earth.js',
+                      'future.js', 'literata.woff2', 'catalog.json', 'land.json'))
+PERIODS = ('2020-2039', '2040-2059', '2060-2079', '2080-2099')
+
+
 @app.get('/')
 def index():
-    return send_from_directory(BASE_DIR, 'index.html')
+    args = request.args
+    if (args.get('classic') == '1'
+            or args.get('view', 'overview') not in ('overview', '')
+            or args.get('module', 'population') not in ('heat', 'population', 'water', 'food')):
+        return send_from_directory(BASE_DIR, 'index.html')
+    return send_from_directory(UI, 'index.html', max_age=0)
+
+
+@lru_cache(maxsize=1)
+def _climate(version):
+    # The existing weekly updater swaps the file atomically. Reload on inode or mtime change.
+    raw = json.loads(HEAT_FILE.read_bytes())
+    if not isinstance(raw.get('countries'), dict) or not raw['countries']:
+        raise ValueError('invalid CCKP snapshot')
+    return raw['countries'], raw['metadata']['retrieved_at'][:10]
+
+
+def _profile(iso):
+    src = UI / 'profiles' / (iso + '.json')
+    if not src.is_file():
+        abort(404)
+    data = json.loads(src.read_bytes())
+    try:
+        stat = HEAT_FILE.stat()
+        rows, as_of = _climate((stat.st_ino, stat.st_size, stat.st_mtime_ns))
+        climate = rows.get(iso, {}).get('scenarios', {})
+        for pathway, series in data['i'].items():
+            for period, metrics in zip(PERIODS, series):
+                cell = climate.get(pathway, {}).get(period) or {}
+                band = [cell.get(label) for label in ('p10', 'median', 'p90')]
+                ok = (all(isinstance(n, (float, int)) and math.isfinite(n) for n in band)
+                      and 0 <= band[0] <= band[1] <= band[2] <= 366)
+                metrics[0] = band + [cell.get('n')] if ok else None
+        data['heatAsOf'] = as_of
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        # Serve the last vetted package intact if the current file cannot be read.
+        data = json.loads(src.read_bytes())
+        data['heatAsOf'] = '2026-12-20'
+    resp = jsonify(data)
+    resp.cache_control.no_cache = True
+    resp.set_etag(hashlib.sha256(resp.get_data()).hexdigest(), weak=True)
+    return resp.make_conditional(request)
+
+
+@app.get('/v2/<path:item>')
+def orbit_asset(item):
+    profile = re.fullmatch(r'profiles/([A-Z]{3})[.]json', item)
+    if profile:
+        return _profile(profile[1])
+    if item not in UI_FILES and item != 'swiss.json':
+        abort(404)
+    return send_from_directory(UI, item, max_age=0 if item == 'swiss.json' else 3600)
+
+
+@app.after_request
+def orbit_headers(resp):
+    if request.path == '/' or request.path.startswith('/v2/'):
+        resp.headers['X-Content-Type-Options'] = 'nosniff'
+        if resp.mimetype in ('text/html','text/javascript','application/javascript','application/json','text/css'):
+            resp.vary.add('Accept-Encoding')
+            if resp.status_code == 200 and request.accept_encodings['gzip'] > 0 and not resp.headers.get('Content-Encoding'):
+                resp.direct_passthrough = False
+                body = resp.get_data()
+                if len(body) > 768:
+                    resp.set_data(gzip.compress(body, compresslevel=3, mtime=0))
+                    resp.headers['Content-Encoding'] = 'gzip'
+                    resp.headers.pop('Accept-Ranges', None)
+                    tag, weak = resp.get_etag()
+                    if tag and not weak:
+                        resp.set_etag(tag, weak=True)
+    return resp
 
 
 @app.get('/raw_data/compound/countries.geojson')
@@ -30,8 +112,46 @@ def compound_geography():
     return send_from_directory(BASE_DIR / 'raw_data/compound', 'countries.geojson')
 
 
+# Retain only the serialized public payload. Do not cache per-user responses.
+import hashlib
+import threading
+
+_bundle_lock = threading.Lock()
+_bundle_entry = None
+
+def _bundle_version():
+    version = []
+    for path in (POP_FILE, UNCERTAINTY_FILE, HEAT_FILE, OBSERVED_FILE, SYSTEMS_FILE,
+                 COMPOUND_FILE, SCIENCE_FILE, REGISTRY_FILE, VALIDATION_FILE,
+                 WATER_VALIDATION_FILE, SUPPLY_FILE):
+        try:
+            st = path.stat()
+            version.append((st.st_dev, st.st_ino, st.st_size, st.st_mtime_ns))
+        except FileNotFoundError:
+            version.append(None)
+    return tuple(version)
+
 @app.get('/api/data')
 def data():
+    global _bundle_entry
+    with _bundle_lock:
+        version = _bundle_version()
+        if _bundle_entry is None or version != _bundle_entry[0]:
+            for attempt in range(2):
+                payload = _build_data().get_data()
+                current = _bundle_version()
+                if current == version:
+                    break
+                version = current
+            else:
+                abort(503)
+            _bundle_entry = version, payload, hashlib.sha256(payload).hexdigest()
+        _, payload, tag = _bundle_entry
+    response = Response(payload, mimetype='application/json')
+    response.set_etag(tag, weak=True)
+    return response.make_conditional(request)
+
+def _build_data():
     with POP_FILE.open(encoding='utf-8') as handle:
         population = json.load(handle)
     population['metadata'].update({

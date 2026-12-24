@@ -39,3 +39,13 @@ secrets.yaml
 service-account*.json
 service_account*.json
 .gitleaks-report.json
+
+# Keep locally prepared data and third-party media out of this source archive.
+/v2/profiles/
+/v2/*.json
+/v2/*.woff2
+/v2/*.webp
+/old19.csv
+/observed.json
+/scenarios.json
+*.csv.gz
